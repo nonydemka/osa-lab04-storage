@@ -200,4 +200,5 @@ hands back.
 - [x] [evidence/deleted-file-test.txt](evidence/deleted-file-test.txt) -- RAID 1 does not bring back a deleted file
 - [x] [evidence/windows-disk.txt](evidence/windows-disk.txt) -- Windows: `Get-Disk` before (RAW), initialise GPT, partition + format E:, PartitionStyle GPT, partitions, test file
 - [x] [evidence/windows-disk-console.png](evidence/windows-disk-console.png) -- the guest's PowerShell right after the run: GPT, MSR + E: partitions, E: Data NTFS Healthy
+- [x] [evidence/windows-disk-vbox-window.png](evidence/windows-disk-vbox-window.png) -- the same console inside the VirtualBox window, title `osarch-win11 (lab2-network-ok)`
 - [x] [evidence/windows-disk-management.png](evidence/windows-disk-management.png) -- Disk Management: Disk 1, Data (E:) NTFS, Basic Data Partition
