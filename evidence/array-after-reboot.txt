@@ -1,0 +1,67 @@
+# Does the array survive a reboot? First without saving it to /etc/mdadm/mdadm.conf
+# osarch-ubuntu over ssh, 12.12.2026 22:27:25 host time
+
+$ grep -v '^#' /etc/mdadm/mdadm.conf | grep -v '^$'
+HOMEHOST <system>
+MAILADDR root
+
+$ uptime -s   # booted just now
+2026-12-12 17:28:19
+
+$ cat /proc/mdstat
+Personalities : [raid1] [raid0] [raid6] [raid5] [raid4] [raid10] 
+md127 : active (auto-read-only) raid1 sdd1[2] sdb1[0]
+      2093056 blocks super 1.2 [2/2] [UU]
+      
+unused devices: <none>
+
+$ ls -l /dev/md* /dev/md/ 2>&1
+brw-rw---- 1 root disk 9, 127 Dec 12 17:28 /dev/md127
+
+/dev/md:
+total 0
+lrwxrwxrwx 1 root root 8 Dec 12 17:28 osarch-ubuntu:0 -> ../md127
+
+/dev/md/:
+total 0
+lrwxrwxrwx 1 root root 8 Dec 12 17:28 osarch-ubuntu:0 -> ../md127
+
+$ sudo mdadm --detail --scan
+ARRAY /dev/md/osarch-ubuntu:0 metadata=1.2 UUID=7c29acd3:d172f62c:31dca0fb:f59862b3
+
+$ findmnt /mnt/mirror || echo 'not mounted (no fstab entry)'
+not mounted (no fstab entry)
+
+# Fix: save the array as /dev/md0 in mdadm.conf, rebuild the initramfs (it assembles arrays at boot), mount by filesystem UUID
+
+$ echo 'ARRAY /dev/md0 metadata=1.2 UUID=7c29acd3:d172f62c:31dca0fb:f59862b3' | sudo tee -a /etc/mdadm/mdadm.conf
+ARRAY /dev/md0 metadata=1.2 UUID=7c29acd3:d172f62c:31dca0fb:f59862b3
+
+$ sudo update-initramfs -u 2>&1 | tail -2
+update-initramfs: Generating /boot/initrd.img-6.8.0-155-generic
+
+$ echo "UUID=$(sudo blkid -s UUID -o value /dev/md127) /mnt/mirror ext4 defaults,nofail 0 2" | sudo tee -a /etc/fstab
+UUID=78e5ba52-8cc6-485a-b1d8-ef0d5dbf6fe2 /mnt/mirror ext4 defaults,nofail 0 2
+
+$ sudo systemctl reboot
+
+# After the second reboot:
+
+$ uptime -s
+2026-12-12 17:29:21
+
+$ cat /proc/mdstat
+Personalities : [raid1] [raid0] [raid6] [raid5] [raid4] [raid10] 
+md0 : active raid1 sdd1[2] sdb1[0]
+      2093056 blocks super 1.2 [2/2] [UU]
+      
+unused devices: <none>
+
+$ findmnt /mnt/mirror
+TARGET      SOURCE   FSTYPE OPTIONS
+/mnt/mirror /dev/md0 ext4   rw,relatime
+
+$ sha256sum /mnt/mirror/proof.txt /mnt/mirror/blob.bin
+fa5d28c3491cfee224cf10679ace5574f3d4a04da4ad2beeb6d4e6e84cfc62be  /mnt/mirror/proof.txt
+b6d5ea6c0ed9892853ceb75b102ec83940bccb086101676fc00ae16e680ca581  /mnt/mirror/blob.bin
+

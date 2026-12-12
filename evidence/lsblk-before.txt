@@ -1,0 +1,22 @@
+# Disks before the array: sdb, sdc, sdd are the three new 2 GiB virtual disks
+# osarch-ubuntu over ssh, 12.12.2026 22:24:47 host time
+
+$ lsblk -o NAME,SIZE,TYPE,MOUNTPOINT,MODEL
+NAME                       SIZE TYPE MOUNTPOINT           MODEL
+loop0                       74M loop /snap/core22/3177    
+loop1                     75.8M loop /snap/powershell/480 
+loop2                     32.5M loop /snap/snapd/28332    
+sda                         25G disk                      VBOX HARDDISK
+├─sda1                       1G part /boot/efi            
+├─sda2                       2G part /boot                
+└─sda3                    21.9G part                      
+  └─ubuntu--vg-ubuntu--lv   11G lvm  /                    
+sdb                          2G disk                      VBOX HARDDISK
+sdc                          2G disk                      VBOX HARDDISK
+sdd                          2G disk                      VBOX HARDDISK
+sr0                       1024M rom                       VBOX CD-ROM
+
+$ cat /proc/mdstat
+Personalities : [raid0] [raid1] [raid6] [raid5] [raid4] [raid10] 
+unused devices: <none>
+

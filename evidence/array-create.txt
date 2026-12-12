@@ -1,0 +1,38 @@
+# Partitioning two disks and creating the RAID 1 (lsblk-before.txt was taken before any change)
+# osarch-ubuntu over ssh, 12.12.2026 22:25:14 host time
+
+$ for d in sdb sdc; do sudo parted -s /dev/$d mklabel gpt mkpart raid 1MiB 100% set 1 raid on; done; lsblk -o NAME,SIZE,TYPE /dev/sdb /dev/sdc
+NAME   SIZE TYPE
+sdb      2G disk
+└─sdb1   2G part
+sdc      2G disk
+└─sdc1   2G part
+
+$ sudo mdadm --create /dev/md0 --level=1 --raid-devices=2 --run /dev/sdb1 /dev/sdc1
+mdadm: Note: this array has metadata at the start and
+    may not be suitable as a boot device.  If you plan to
+    store '/boot' on this device please ensure that
+    your boot-loader understands md/v1.x metadata, or use
+    --metadata=0.90
+mdadm: Defaulting to version 1.2 metadata
+mdadm: array /dev/md0 started.
+
+$ cat /proc/mdstat
+Personalities : [raid0] [raid1] [raid6] [raid5] [raid4] [raid10] 
+md0 : active raid1 sdc1[1] sdb1[0]
+      2093056 blocks super 1.2 [2/2] [UU]
+      [=>...................]  resync =  9.6% (201472/2093056) finish=0.1min speed=201472K/sec
+      
+unused devices: <none>
+
+$ sudo mdadm --wait /dev/md0; cat /proc/mdstat
+Personalities : [raid0] [raid1] [raid6] [raid5] [raid4] [raid10] 
+md0 : active raid1 sdc1[1] sdb1[0]
+      2093056 blocks super 1.2 [2/2] [UU]
+      
+unused devices: <none>
+
+$ sudo mkfs.ext4 -q -L mirror /dev/md0 && sudo mkdir -p /mnt/mirror && sudo mount /dev/md0 /mnt/mirror && df -h /mnt/mirror
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/md0        2.0G   24K  1.9G   1% /mnt/mirror
+

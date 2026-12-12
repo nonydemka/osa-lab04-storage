@@ -1,0 +1,84 @@
+# STATE 3 -- rebuild onto the third disk sdd, then the healthy array again
+# osarch-ubuntu over ssh, 12.12.2026 22:25:57 host time
+
+$ sudo parted -s /dev/sdd mklabel gpt mkpart raid 1MiB 100% set 1 raid on && lsblk -o NAME,SIZE,TYPE /dev/sdd
+NAME   SIZE TYPE
+sdd      2G disk
+└─sdd1   2G part
+
+$ sudo mdadm /dev/md0 --add /dev/sdd1; for i in 1 2 3 4 5 6; do date +%T; grep -A2 '^md0' /proc/mdstat | sed -n '2,3p'; sleep 2; done
+mdadm: added /dev/sdd1
+17:27:09
+      2093056 blocks super 1.2 [2/1] [U_]
+      [>....................]  recovery =  0.0% (640/2093056) finish=53.1min speed=640K/sec
+17:27:11
+      2093056 blocks super 1.2 [2/1] [U_]
+      [===>.................]  recovery = 19.1% (401152/2093056) finish=0.1min speed=200576K/sec
+17:27:13
+      2093056 blocks super 1.2 [2/1] [U_]
+      [=======>.............]  recovery = 38.2% (801152/2093056) finish=0.1min speed=200288K/sec
+17:27:15
+      2093056 blocks super 1.2 [2/1] [U_]
+      [===========>.........]  recovery = 57.3% (1201664/2093056) finish=0.0min speed=200277K/sec
+17:27:17
+      2093056 blocks super 1.2 [2/1] [U_]
+      [===============>.....]  recovery = 76.4% (1601536/2093056) finish=0.0min speed=200192K/sec
+17:27:19
+      2093056 blocks super 1.2 [2/1] [U_]
+      [===================>.]  recovery = 95.5% (2001792/2093056) finish=0.0min speed=200179K/sec
+
+$ sudo mdadm --wait /dev/md0; sudo mdadm --detail /dev/md0
+/dev/md0:
+           Version : 1.2
+     Creation Time : Sat Dec 12 17:26:25 2026
+        Raid Level : raid1
+        Array Size : 2093056 (2044.00 MiB 2143.29 MB)
+     Used Dev Size : 2093056 (2044.00 MiB 2143.29 MB)
+      Raid Devices : 2
+     Total Devices : 2
+       Persistence : Superblock is persistent
+
+       Update Time : Sat Dec 12 17:27:19 2026
+             State : clean 
+    Active Devices : 2
+   Working Devices : 2
+    Failed Devices : 0
+     Spare Devices : 0
+
+Consistency Policy : resync
+
+              Name : osarch-ubuntu:0  (local to host osarch-ubuntu)
+              UUID : 7c29acd3:d172f62c:31dca0fb:f59862b3
+            Events : 39
+
+    Number   Major   Minor   RaidDevice State
+       0       8       17        0      active sync   /dev/sdb1
+       2       8       49        1      active sync   /dev/sdd1
+
+$ cat /proc/mdstat
+Personalities : [raid0] [raid1] [raid6] [raid5] [raid4] [raid10] 
+md0 : active raid1 sdd1[2] sdb1[0]
+      2093056 blocks super 1.2 [2/2] [UU]
+      
+unused devices: <none>
+
+$ sudo dmesg | grep -i 'md0\|recovery' | tail -3
+               md/raid1:md0: Operation continuing on 1 devices.
+[   99.780332] md: recovery of RAID array md0
+[  110.183317] md: md0: recovery done.
+
+$ sync; echo 3 | sudo tee /proc/sys/vm/drop_caches >/dev/null; sha256sum /mnt/mirror/proof.txt /mnt/mirror/blob.bin
+fa5d28c3491cfee224cf10679ace5574f3d4a04da4ad2beeb6d4e6e84cfc62be  /mnt/mirror/proof.txt
+b6d5ea6c0ed9892853ceb75b102ec83940bccb086101676fc00ae16e680ca581  /mnt/mirror/blob.bin
+
+$ lsblk -o NAME,SIZE,TYPE,MOUNTPOINT /dev/sdb /dev/sdc /dev/sdd
+NAME    SIZE TYPE  MOUNTPOINT
+sdb       2G disk  
+└─sdb1    2G part  
+  └─md0   2G raid1 /mnt/mirror
+sdc       2G disk  
+└─sdc1    2G part  
+sdd       2G disk  
+└─sdd1    2G part  
+  └─md0   2G raid1 /mnt/mirror
+

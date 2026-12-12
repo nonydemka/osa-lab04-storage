@@ -1,0 +1,16 @@
+# Checksums read back with one disk gone (page cache dropped first, so the data really comes from sdb1)
+# osarch-ubuntu over ssh, 12.12.2026 22:25:46 host time
+
+$ sync; echo 3 | sudo tee /proc/sys/vm/drop_caches
+3
+
+$ cat /mnt/mirror/proof.txt
+OSArch lab 4 -- 2026-12-12T17:26:39+00:00
+
+$ sha256sum /mnt/mirror/proof.txt /mnt/mirror/blob.bin
+fa5d28c3491cfee224cf10679ace5574f3d4a04da4ad2beeb6d4e6e84cfc62be  /mnt/mirror/proof.txt
+b6d5ea6c0ed9892853ceb75b102ec83940bccb086101676fc00ae16e680ca581  /mnt/mirror/blob.bin
+
+# Host-side comparison of the two checksum files:
+$ diff <(hashes from checksum-before.txt) <(hashes from checksum-after-failure.txt)
+checksums match (2 of 2)

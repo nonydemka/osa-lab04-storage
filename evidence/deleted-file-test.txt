@@ -1,0 +1,40 @@
+# Does RAID 1 bring back a deleted file? Delete it, then read the array from the OTHER disk only
+# osarch-ubuntu over ssh, 12.12.2026 22:28:46 host time
+
+$ sudo cp /mnt/mirror/proof.txt /root/proof.backup && ls -l /mnt/mirror
+total 204820
+-rw-r--r-- 1 root root 209715200 Dec 12 17:26 blob.bin
+drwx------ 2 root root     16384 Dec 12 17:26 lost+found
+-rw-r--r-- 1 root root        42 Dec 12 17:26 proof.txt
+
+$ sudo rm /mnt/mirror/proof.txt && sync && ls -l /mnt/mirror
+total 204816
+-rw-r--r-- 1 root root 209715200 Dec 12 17:26 blob.bin
+drwx------ 2 root root     16384 Dec 12 17:26 lost+found
+
+$ sudo mdadm /dev/md0 --fail /dev/sdb1 && sudo mdadm /dev/md0 --remove /dev/sdb1 && cat /proc/mdstat   # only sdd1 left
+mdadm: set /dev/sdb1 faulty in /dev/md0
+mdadm: hot removed /dev/sdb1 from /dev/md0
+Personalities : [raid1] [raid0] [raid6] [raid5] [raid4] [raid10] 
+md0 : active raid1 sdd1[2]
+      2093056 blocks super 1.2 [2/1] [_U]
+      
+unused devices: <none>
+
+$ sync; echo 3 | sudo tee /proc/sys/vm/drop_caches >/dev/null; ls -l /mnt/mirror; cat /mnt/mirror/proof.txt
+total 204816
+-rw-r--r-- 1 root root 209715200 Dec 12 17:26 blob.bin
+drwx------ 2 root root     16384 Dec 12 17:26 lost+found
+cat: /mnt/mirror/proof.txt: No such file or directory
+
+$ sudo cp /root/proof.backup /mnt/mirror/proof.txt && sha256sum /mnt/mirror/proof.txt   # only the separate backup restores it
+fa5d28c3491cfee224cf10679ace5574f3d4a04da4ad2beeb6d4e6e84cfc62be  /mnt/mirror/proof.txt
+
+$ sudo wipefs -a -q /dev/sdb1; sudo mdadm /dev/md0 --add /dev/sdb1 && sudo mdadm --wait /dev/md0; cat /proc/mdstat   # mirror whole again
+mdadm: added /dev/sdb1
+Personalities : [raid1] [raid0] [raid6] [raid5] [raid4] [raid10] 
+md0 : active raid1 sdb1[3] sdd1[2]
+      2093056 blocks super 1.2 [2/2] [UU]
+      
+unused devices: <none>
+

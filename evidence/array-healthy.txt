@@ -1,0 +1,38 @@
+# STATE 1 -- healthy mirror, two active disks
+# osarch-ubuntu over ssh, 12.12.2026 22:25:27 host time
+
+$ sudo mdadm --detail /dev/md0
+/dev/md0:
+           Version : 1.2
+     Creation Time : Sat Dec 12 17:26:25 2026
+        Raid Level : raid1
+        Array Size : 2093056 (2044.00 MiB 2143.29 MB)
+     Used Dev Size : 2093056 (2044.00 MiB 2143.29 MB)
+      Raid Devices : 2
+     Total Devices : 2
+       Persistence : Superblock is persistent
+
+       Update Time : Sat Dec 12 17:26:37 2026
+             State : clean 
+    Active Devices : 2
+   Working Devices : 2
+    Failed Devices : 0
+     Spare Devices : 0
+
+Consistency Policy : resync
+
+              Name : osarch-ubuntu:0  (local to host osarch-ubuntu)
+              UUID : 7c29acd3:d172f62c:31dca0fb:f59862b3
+            Events : 17
+
+    Number   Major   Minor   RaidDevice State
+       0       8       17        0      active sync   /dev/sdb1
+       1       8       33        1      active sync   /dev/sdc1
+
+$ cat /proc/mdstat
+Personalities : [raid0] [raid1] [raid6] [raid5] [raid4] [raid10] 
+md0 : active raid1 sdc1[1] sdb1[0]
+      2093056 blocks super 1.2 [2/2] [UU]
+      
+unused devices: <none>
+
