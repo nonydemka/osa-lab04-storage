@@ -2,7 +2,6 @@
 
 Pair: <Surname> / <Partner>  Driver first half: <Surname>
 Machine: host laptop (HP OMEN 16), guests `osarch-ubuntu` (+3 virtual disks of 2 GiB: sdb, sdc, sdd) and `osarch-win11` (+1 disk of 2 GiB)
-Date: 12.12.2026
 
 ## What I did
 
